@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../data/mock_data.dart';
+import 'add_room_screen.dart';
 import '../widgets/hotel_ui.dart';
 
 class RoomsScreen extends StatefulWidget {
@@ -31,7 +32,25 @@ class _RoomsScreenState extends State<RoomsScreen> {
                 title: 'Room management',
                 subtitle: 'Room inventory at The Grand Crest',
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 12),
+              Align(
+                alignment: Alignment.centerRight,
+                child: FilledButton.icon(
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (context) => const AddRoomScreen(),
+                    ),
+                  ),
+                  icon: const Icon(Icons.add_rounded, size: 19),
+                  label: const Text('Add room'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: hotelCyan,
+                    foregroundColor: hotelBackground,
+                    visualDensity: VisualDensity.compact,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
               SizedBox(
                 height: 36,
                 child: ListView(

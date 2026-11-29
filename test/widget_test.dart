@@ -56,6 +56,59 @@ void main() {
     expect(find.text('Room 101'), findsOneWidget);
   });
 
+  testWidgets('manager can validate and submit the Add Rooms form', (
+    WidgetTester tester,
+  ) async {
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    tester.view.physicalSize = const Size(900, 1600);
+    tester.view.devicePixelRatio = 1;
+
+    await tester.pumpWidget(const HotelManagerApp());
+    await tester.tap(find.byIcon(Icons.bed_outlined).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Add room'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Add Rooms'), findsOneWidget);
+    await tester.ensureVisible(find.text('Save Room'));
+    await tester.tap(find.text('Save Room'));
+    await tester.pumpAndSettle();
+    expect(find.text('Room number is required.'), findsOneWidget);
+    expect(find.text('Room name is required.'), findsOneWidget);
+    expect(find.text('Choose a room category.'), findsOneWidget);
+
+    Future<void> fillField(String key, String value) async {
+      final field = find.byKey(ValueKey(key));
+      await tester.ensureVisible(field);
+      await tester.enterText(field, value);
+    }
+
+    await fillField('room-field-room-number', '401');
+    await fillField('room-field-room-name', 'Garden Retreat');
+    await tester.ensureVisible(find.byKey(const ValueKey('room-category')));
+    await tester.tap(find.byKey(const ValueKey('room-category')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Garden Queen').last);
+    await tester.pumpAndSettle();
+    await fillField('room-field-maximum-guest-capacity', '2');
+    await fillField('room-field-price-per-night', '6200');
+    await fillField('room-field-total-number-of-rooms', '1');
+
+    await tester.ensureVisible(find.text('Save Room'));
+    await tester.tap(find.text('Save Room'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Room saved successfully (UI demo only).'),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.byTooltip('Back to room management'));
+    await tester.pumpAndSettle();
+    expect(find.text('Room management'), findsOneWidget);
+    expect(find.byType(NavigationBar), findsOneWidget);
+  });
+
   testWidgets('room cards fit their content on mobile widths', (
     WidgetTester tester,
   ) async {
