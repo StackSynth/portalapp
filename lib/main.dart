@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'data/mock_data.dart';
 import 'screens/calendar_screen.dart';
@@ -11,7 +12,14 @@ import 'theme/hotel_theme.dart';
 import 'theme/theme_controller.dart';
 import 'widgets/hotel_ui.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  await Supabase.initialize(
+    url: 'YOUR_SUPABASE_PROJECT_URL',
+    publishableKey: 'YOUR_SUPABASE_PUBLISHABLE_KEY',
+  );
+
   runApp(const HotelManagerApp());
 }
 
