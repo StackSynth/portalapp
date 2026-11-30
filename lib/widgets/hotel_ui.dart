@@ -1,36 +1,30 @@
 import 'package:flutter/material.dart';
 
 import '../data/mock_data.dart';
+import '../theme/hotel_theme.dart';
 
-const hotelBackground = Color(0xFF292929);
-const hotelSurface = Color(0xFF333333);
-const hotelSurfaceRaised = Color(0xFF3A3A3A);
-const hotelBorder = Color(0xFF484848);
-const hotelWhite = Color(0xFFF7F8F8);
-const hotelMuted = Color(0xFFA6A9AA);
-const hotelCyan = Color(0xFF35D0D0);
-const hotelGreen = Color(0xFF45CC8A);
-const hotelOrange = Color(0xFFFFA64D);
-const hotelBlue = Color(0xFF68A7FF);
-const hotelYellow = Color(0xFFFFD166);
-const hotelRed = Color(0xFFFF6B6B);
+Color reservationColor(BuildContext context, ReservationStatus status) {
+  final colors = HotelThemeColors.of(context);
+  return switch (status) {
+    ReservationStatus.pending => colors.warning,
+    ReservationStatus.confirmed => colors.success,
+    ReservationStatus.cancelled => colors.error,
+    ReservationStatus.completed => colors.info,
+  };
+}
 
-Color reservationColor(ReservationStatus status) => switch (status) {
-  ReservationStatus.pending => hotelOrange,
-  ReservationStatus.confirmed => hotelGreen,
-  ReservationStatus.cancelled => hotelRed,
-  ReservationStatus.completed => hotelBlue,
-};
+Color roomColor(BuildContext context, RoomStatus status) {
+  final colors = HotelThemeColors.of(context);
+  return switch (status) {
+    RoomStatus.available => colors.success,
+    RoomStatus.reserved => colors.warning,
+    RoomStatus.occupied => colors.error,
+    RoomStatus.maintenance => colors.secondaryText,
+  };
+}
 
 String reservationLabel(ReservationStatus status) =>
     status.name[0].toUpperCase() + status.name.substring(1);
-
-Color roomColor(RoomStatus status) => switch (status) {
-  RoomStatus.available => hotelGreen,
-  RoomStatus.reserved => hotelOrange,
-  RoomStatus.occupied => hotelRed,
-  RoomStatus.maintenance => hotelMuted,
-};
 
 String roomStatusLabel(RoomStatus status) => switch (status) {
   RoomStatus.available => 'Available',
@@ -53,8 +47,9 @@ class HotelCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = HotelThemeColors.of(context);
     return Material(
-      color: hotelSurface,
+      color: colors.surface,
       borderRadius: BorderRadius.circular(20),
       child: InkWell(
         onTap: onTap,
@@ -63,10 +58,10 @@ class HotelCard extends StatelessWidget {
           padding: padding,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: hotelBorder.withValues(alpha: .72)),
-            boxShadow: const [
+            border: Border.all(color: colors.border.withValues(alpha: .72)),
+            boxShadow: [
               BoxShadow(
-                color: Color(0x22000000),
+                color: colors.shadow,
                 blurRadius: 16,
                 offset: Offset(0, 7),
               ),
@@ -146,6 +141,7 @@ class ScreenHeading extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = HotelThemeColors.of(context);
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -155,8 +151,8 @@ class ScreenHeading extends StatelessWidget {
             children: [
               Text(
                 title,
-                style: const TextStyle(
-                  color: hotelWhite,
+                style: TextStyle(
+                  color: colors.heading,
                   fontSize: 22,
                   fontWeight: FontWeight.w700,
                   letterSpacing: -.35,
@@ -166,7 +162,7 @@ class ScreenHeading extends StatelessWidget {
                 const SizedBox(height: 4),
                 Text(
                   subtitleText,
-                  style: const TextStyle(color: hotelMuted, fontSize: 12),
+                  style: TextStyle(color: colors.secondaryText, fontSize: 12),
                 ),
               ],
             ],
@@ -192,16 +188,17 @@ class EmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = HotelThemeColors.of(context);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 38, horizontal: 18),
       child: Column(
         children: [
-          AccentIcon(icon: icon, color: hotelCyan, size: 60),
+          AccentIcon(icon: icon, color: colors.accent, size: 60),
           const SizedBox(height: 14),
           Text(
             title,
-            style: const TextStyle(
-              color: hotelWhite,
+            style: TextStyle(
+              color: colors.heading,
               fontSize: 16,
               fontWeight: FontWeight.w700,
             ),
@@ -210,7 +207,7 @@ class EmptyState extends StatelessWidget {
           Text(
             message,
             textAlign: TextAlign.center,
-            style: const TextStyle(color: hotelMuted, height: 1.45),
+            style: TextStyle(color: colors.secondaryText, height: 1.45),
           ),
         ],
       ),

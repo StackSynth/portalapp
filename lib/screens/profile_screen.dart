@@ -1,14 +1,28 @@
 import 'package:flutter/material.dart';
 
+import '../theme/hotel_theme.dart';
 import '../widgets/hotel_ui.dart';
 
-class ProfileScreen extends StatelessWidget {
-  const ProfileScreen({required this.onNotifications, super.key});
+class ProfileScreen extends StatefulWidget {
+  const ProfileScreen({
+    required this.onNotifications,
+    required this.themeMode,
+    required this.onThemeModeChanged,
+    super.key,
+  });
 
   final VoidCallback onNotifications;
+  final ThemeMode themeMode;
+  final Future<void> Function(ThemeMode) onThemeModeChanged;
 
   @override
+  State<ProfileScreen> createState() => _ProfileScreenState();
+}
+
+class _ProfileScreenState extends State<ProfileScreen> {
+  @override
   Widget build(BuildContext context) {
+    final colors = HotelThemeColors.of(context);
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 18, 20, 28),
       children: [
@@ -17,16 +31,16 @@ class ProfileScreen extends StatelessWidget {
           subtitle: 'Your account and preferences',
         ),
         const SizedBox(height: 18),
-        const HotelCard(
+        HotelCard(
           child: Row(
             children: [
               CircleAvatar(
                 radius: 28,
-                backgroundColor: Color(0xFF245E5D),
+                backgroundColor: colors.accent.withValues(alpha: .18),
                 child: Text(
                   'AM',
                   style: TextStyle(
-                    color: hotelCyan,
+                    color: colors.accent,
                     fontWeight: FontWeight.w800,
                     fontSize: 17,
                   ),
@@ -40,7 +54,7 @@ class ProfileScreen extends StatelessWidget {
                     Text(
                       'Alex Morgan',
                       style: TextStyle(
-                        color: hotelWhite,
+                        color: colors.heading,
                         fontSize: 16,
                         fontWeight: FontWeight.w700,
                       ),
@@ -48,20 +62,23 @@ class ProfileScreen extends StatelessWidget {
                     SizedBox(height: 4),
                     Text(
                       'Hotel Manager  ·  The Grand Crest',
-                      style: TextStyle(color: hotelMuted, fontSize: 11),
+                      style: TextStyle(
+                        color: colors.secondaryText,
+                        fontSize: 11,
+                      ),
                     ),
                   ],
                 ),
               ),
-              Icon(Icons.edit_outlined, color: hotelMuted, size: 18),
+              Icon(Icons.edit_outlined, color: colors.secondaryText, size: 18),
             ],
           ),
         ),
         const SizedBox(height: 20),
-        const Text(
+        Text(
           'PREFERENCES',
           style: TextStyle(
-            color: hotelMuted,
+            color: colors.secondaryText,
             fontSize: 10,
             letterSpacing: 1.4,
             fontWeight: FontWeight.w700,
@@ -72,14 +89,14 @@ class ProfileScreen extends StatelessWidget {
           icon: Icons.notifications_none_rounded,
           title: 'Notifications',
           subtitle: 'Recent hotel activity',
-          color: hotelOrange,
-          onTap: onNotifications,
+          color: colors.warning,
+          onTap: widget.onNotifications,
         ),
         _ProfileAction(
           icon: Icons.tune_rounded,
           title: 'Settings',
           subtitle: 'App preferences and support',
-          color: hotelBlue,
+          color: colors.info,
           onTap: () => _showInfo(
             context,
             'Settings',
@@ -90,7 +107,7 @@ class ProfileScreen extends StatelessWidget {
           icon: Icons.help_outline_rounded,
           title: 'Help and support',
           subtitle: 'Get assistance with your property',
-          color: hotelCyan,
+          color: colors.accent,
           onTap: () => _showInfo(
             context,
             'Help and support',
@@ -98,11 +115,50 @@ class ProfileScreen extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 20),
-        const Center(
+        Text(
+          'APPEARANCE',
+          style: TextStyle(
+            color: colors.secondaryText,
+            fontSize: 10,
+            letterSpacing: 1.4,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        const SizedBox(height: 10),
+        HotelCard(
+          padding: const EdgeInsets.all(8),
+          child: Column(
+            children: [
+              _ThemeOption(
+                title: 'Light Mode',
+                subtitle: 'Use the light appearance',
+                icon: Icons.light_mode_outlined,
+                selected: widget.themeMode == ThemeMode.light,
+                onTap: () => _changeTheme(ThemeMode.light),
+              ),
+              _ThemeOption(
+                title: 'Dark Mode',
+                subtitle: 'Use the dark appearance',
+                icon: Icons.dark_mode_outlined,
+                selected: widget.themeMode == ThemeMode.dark,
+                onTap: () => _changeTheme(ThemeMode.dark),
+              ),
+              _ThemeOption(
+                title: 'System Default',
+                subtitle: 'Follow this device setting',
+                icon: Icons.settings_brightness_outlined,
+                selected: widget.themeMode == ThemeMode.system,
+                onTap: () => _changeTheme(ThemeMode.system),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 20),
+        Center(
           child: Text(
             'THE GRAND CREST  ·  MANAGER APP',
             style: TextStyle(
-              color: hotelMuted,
+              color: colors.secondaryText,
               fontSize: 9,
               letterSpacing: 1.2,
             ),
@@ -112,17 +168,31 @@ class ProfileScreen extends StatelessWidget {
     );
   }
 
+  Future<void> _changeTheme(ThemeMode mode) async {
+    try {
+      await widget.onThemeModeChanged(mode);
+    } on Exception {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Could not save your appearance preference.'),
+        ),
+      );
+    }
+  }
+
   void _showInfo(BuildContext context, String title, String message) {
+    final colors = HotelThemeColors.of(context);
     showDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: hotelSurface,
-        title: Text(title, style: const TextStyle(color: hotelWhite)),
-        content: Text(message, style: const TextStyle(color: hotelMuted)),
+        backgroundColor: colors.surface,
+        title: Text(title, style: TextStyle(color: colors.heading)),
+        content: Text(message, style: TextStyle(color: colors.secondaryText)),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Done', style: TextStyle(color: hotelCyan)),
+            child: Text('Done', style: TextStyle(color: colors.accent)),
           ),
         ],
       ),
@@ -146,37 +216,123 @@ class _ProfileAction extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 9),
-    child: HotelCard(
-      onTap: onTap,
-      child: Row(
-        children: [
-          AccentIcon(icon: icon, color: color, size: 38),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+  Widget build(BuildContext context) {
+    final colors = HotelThemeColors.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 9),
+      child: HotelCard(
+        onTap: onTap,
+        child: Row(
+          children: [
+            AccentIcon(icon: icon, color: color, size: 38),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: TextStyle(
+                      color: colors.heading,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    subtitle,
+                    style: TextStyle(color: colors.secondaryText, fontSize: 11),
+                  ),
+                ],
+              ),
+            ),
+            Icon(Icons.chevron_right_rounded, color: colors.secondaryText),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ThemeOption extends StatelessWidget {
+  const _ThemeOption({
+    required this.title,
+    required this.subtitle,
+    required this.icon,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String title;
+  final String subtitle;
+  final IconData icon;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = HotelThemeColors.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 3),
+      child: Material(
+        color: selected
+            ? colors.accent.withValues(alpha: .1)
+            : Colors.transparent,
+        borderRadius: BorderRadius.circular(14),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(14),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(
+                color: selected ? colors.accent : Colors.transparent,
+              ),
+            ),
+            child: Row(
               children: [
-                Text(
-                  title,
-                  style: const TextStyle(
-                    color: hotelWhite,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
+                Icon(
+                  icon,
+                  color: selected ? colors.accent : colors.secondaryText,
+                  size: 21,
+                ),
+                const SizedBox(width: 11),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: TextStyle(
+                          color: colors.heading,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        subtitle,
+                        style: TextStyle(
+                          color: colors.secondaryText,
+                          fontSize: 11,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                const SizedBox(height: 3),
-                Text(
-                  subtitle,
-                  style: const TextStyle(color: hotelMuted, fontSize: 11),
+                Icon(
+                  selected
+                      ? Icons.radio_button_checked_rounded
+                      : Icons.radio_button_unchecked_rounded,
+                  color: selected ? colors.accent : colors.secondaryText,
+                  size: 20,
                 ),
               ],
             ),
           ),
-          const Icon(Icons.chevron_right_rounded, color: hotelMuted),
-        ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }

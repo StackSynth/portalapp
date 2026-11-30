@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../data/mock_data.dart';
+import '../theme/hotel_theme.dart';
 import '../widgets/hotel_ui.dart';
 import '../widgets/reservation_card.dart';
 
@@ -98,24 +99,21 @@ class _DashboardHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = HotelThemeColors.of(context);
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 12, 16, 8),
       child: Row(
         children: [
-          const AccentIcon(
-            icon: Icons.hotel_rounded,
-            color: hotelCyan,
-            size: 42,
-          ),
+          AccentIcon(icon: Icons.hotel_rounded, color: colors.accent, size: 42),
           const SizedBox(width: 11),
-          const Expanded(
+          Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   'THE GRAND CREST',
                   style: TextStyle(
-                    color: hotelMuted,
+                    color: colors.secondaryText,
                     fontSize: 9,
                     letterSpacing: 1.6,
                     fontWeight: FontWeight.w700,
@@ -125,7 +123,7 @@ class _DashboardHeader extends StatelessWidget {
                 Text(
                   'Hotel Manager',
                   style: TextStyle(
-                    color: hotelWhite,
+                    color: colors.heading,
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
                   ),
@@ -136,10 +134,13 @@ class _DashboardHeader extends StatelessWidget {
           IconButton(
             onPressed: onNotifications,
             tooltip: 'Notifications',
-            icon: const Badge(
+            icon: Badge(
               smallSize: 8,
-              backgroundColor: hotelOrange,
-              child: Icon(Icons.notifications_none_rounded, color: hotelWhite),
+              backgroundColor: colors.warning,
+              child: Icon(
+                Icons.notifications_none_rounded,
+                color: colors.heading,
+              ),
             ),
           ),
           IconButton(
@@ -151,7 +152,7 @@ class _DashboardHeader extends StatelessWidget {
               ),
             ),
             tooltip: 'Manager profile',
-            icon: const Icon(Icons.account_circle_outlined, color: hotelWhite),
+            icon: Icon(Icons.account_circle_outlined, color: colors.heading),
           ),
         ],
       ),
@@ -166,19 +167,20 @@ class _WelcomeBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = HotelThemeColors.of(context);
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 10, 20, 18),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
-          const Expanded(
+          Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   'Good morning, Alex',
                   style: TextStyle(
-                    color: hotelWhite,
+                    color: colors.heading,
                     fontSize: 23,
                     fontWeight: FontWeight.w700,
                     letterSpacing: -.5,
@@ -187,7 +189,7 @@ class _WelcomeBanner extends StatelessWidget {
                 SizedBox(height: 5),
                 Text(
                   'Here’s what’s happening at your hotel today.',
-                  style: TextStyle(color: hotelMuted, fontSize: 12),
+                  style: TextStyle(color: colors.secondaryText, fontSize: 12),
                 ),
               ],
             ),
@@ -195,11 +197,11 @@ class _WelcomeBanner extends StatelessWidget {
           Column(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              StatusBadge(label: 'Operational', color: hotelGreen),
+              StatusBadge(label: 'Operational', color: colors.success),
               const SizedBox(height: 7),
               Text(
                 formatDate(today, includeYear: true),
-                style: const TextStyle(color: hotelMuted, fontSize: 10),
+                style: TextStyle(color: colors.secondaryText, fontSize: 10),
               ),
             ],
           ),
@@ -217,6 +219,7 @@ class _CategoryBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = HotelThemeColors.of(context);
     return SizedBox(
       height: 48,
       child: ListView(
@@ -233,13 +236,15 @@ class _CategoryBar extends StatelessWidget {
                 selected: category == selected,
                 onSelected: (_) => onSelect(category),
                 showCheckmark: false,
-                selectedColor: hotelCyan,
-                backgroundColor: hotelSurface,
+                selectedColor: colors.accent,
+                backgroundColor: colors.surface,
                 side: BorderSide(
-                  color: category == selected ? hotelCyan : hotelBorder,
+                  color: category == selected ? colors.accent : colors.border,
                 ),
                 labelStyle: TextStyle(
-                  color: category == selected ? hotelBackground : hotelWhite,
+                  color: category == selected
+                      ? colors.background
+                      : colors.heading,
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
                 ),
@@ -271,6 +276,7 @@ class _OverviewContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = HotelThemeColors.of(context);
     final active = reservations.where(
       (r) =>
           r.status == ReservationStatus.pending ||
@@ -315,7 +321,7 @@ class _OverviewContent extends StatelessWidget {
         value: '$available',
         subtitle: 'rooms available',
         icon: Icons.bed_outlined,
-        color: hotelCyan,
+        color: colors.accent,
         rows: [
           ('Total rooms', '${rooms.length}'),
           ('Occupied', '$occupied'),
@@ -328,7 +334,7 @@ class _OverviewContent extends StatelessWidget {
         value: '${reservations.length}',
         subtitle: 'total reservations',
         icon: Icons.book_online_outlined,
-        color: hotelBlue,
+        color: colors.info,
         rows: [
           ('Pending', '$pending'),
           ('Confirmed', '$confirmed'),
@@ -341,7 +347,7 @@ class _OverviewContent extends StatelessWidget {
         value: '$checkIns',
         subtitle: 'check-ins today',
         icon: Icons.groups_2_outlined,
-        color: hotelOrange,
+        color: colors.warning,
         rows: [
           ('Check-outs today', '$checkOuts'),
           ('Currently staying', '$staying'),
@@ -354,7 +360,7 @@ class _OverviewContent extends StatelessWidget {
         value: '${checkIns + checkOuts}',
         subtitle: 'guest movements',
         icon: Icons.wb_sunny_outlined,
-        color: hotelYellow,
+        color: colors.highlight,
         rows: [
           ('Arrivals', '$checkIns'),
           ('Departures', '$checkOuts'),
@@ -397,9 +403,12 @@ class _OverviewContent extends StatelessWidget {
             subtitle: 'Latest guest activity',
             trailing: TextButton(
               onPressed: () => onNavigate(1),
-              child: const Text(
+              child: Text(
                 'View all',
-                style: TextStyle(color: hotelCyan, fontWeight: FontWeight.w700),
+                style: TextStyle(
+                  color: colors.accent,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ),
           ),
@@ -456,6 +465,7 @@ class _OverviewCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = HotelThemeColors.of(context);
     return HotelCard(
       onTap: data.onTap,
       padding: const EdgeInsets.all(14),
@@ -466,9 +476,9 @@ class _OverviewCard extends StatelessWidget {
             children: [
               AccentIcon(icon: data.icon, color: data.color, size: 34),
               const Spacer(),
-              const Icon(
+              Icon(
                 Icons.arrow_outward_rounded,
-                color: hotelMuted,
+                color: colors.secondaryText,
                 size: 16,
               ),
             ],
@@ -478,8 +488,8 @@ class _OverviewCard extends StatelessWidget {
             data.title,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              color: hotelWhite,
+            style: TextStyle(
+              color: colors.heading,
               fontSize: 12,
               fontWeight: FontWeight.w600,
             ),
@@ -497,7 +507,7 @@ class _OverviewCard extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             data.subtitle,
-            style: const TextStyle(color: hotelMuted, fontSize: 10),
+            style: TextStyle(color: colors.secondaryText, fontSize: 10),
           ),
           const SizedBox(height: 12),
           for (final row in data.rows)
@@ -510,13 +520,16 @@ class _OverviewCard extends StatelessWidget {
                       row.$1,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: hotelMuted, fontSize: 10),
+                      style: TextStyle(
+                        color: colors.secondaryText,
+                        fontSize: 10,
+                      ),
                     ),
                   ),
                   Text(
                     row.$2,
-                    style: const TextStyle(
-                      color: hotelWhite,
+                    style: TextStyle(
+                      color: colors.heading,
                       fontSize: 10,
                       fontWeight: FontWeight.w700,
                     ),
@@ -547,6 +560,7 @@ class _CategoryContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = HotelThemeColors.of(context);
     final isGuests = category == DashboardCategory.guests;
     final title = isGuests ? 'Guests in-house' : 'Revenue snapshot';
     final list = reservations
@@ -584,7 +598,7 @@ class _CategoryContent extends StatelessWidget {
                   icon: isGuests
                       ? Icons.groups_rounded
                       : Icons.payments_outlined,
-                  color: isGuests ? hotelOrange : hotelGreen,
+                  color: isGuests ? colors.warning : colors.success,
                   size: 46,
                 ),
                 const SizedBox(width: 14),
@@ -595,8 +609,8 @@ class _CategoryContent extends StatelessWidget {
                       isGuests
                           ? '${list.fold<int>(0, (sum, r) => sum + r.guestCount)} guests'
                           : formatCurrency(amount),
-                      style: const TextStyle(
-                        color: hotelWhite,
+                      style: TextStyle(
+                        color: colors.heading,
                         fontSize: 22,
                         fontWeight: FontWeight.w800,
                       ),
@@ -606,7 +620,10 @@ class _CategoryContent extends StatelessWidget {
                       isGuests
                           ? '${rooms.length} rooms in the property'
                           : '${list.length} reservations included',
-                      style: const TextStyle(color: hotelMuted, fontSize: 12),
+                      style: TextStyle(
+                        color: colors.secondaryText,
+                        fontSize: 12,
+                      ),
                     ),
                   ],
                 ),

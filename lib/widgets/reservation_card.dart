@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../data/mock_data.dart';
+import '../theme/hotel_theme.dart';
 import 'hotel_ui.dart';
 
 class ReservationCard extends StatelessWidget {
@@ -17,7 +18,8 @@ class ReservationCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final statusColor = reservationColor(reservation.status);
+    final colors = HotelThemeColors.of(context);
+    final statusColor = reservationColor(context, reservation.status);
     return HotelCard(
       onTap: onTap,
       padding: EdgeInsets.all(compact ? 14 : 16),
@@ -31,8 +33,8 @@ class ReservationCard extends StatelessWidget {
                   reservation.guestName,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: hotelWhite,
+                  style: TextStyle(
+                    color: colors.heading,
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
                   ),
@@ -50,19 +52,19 @@ class ReservationCard extends StatelessWidget {
             '${reservation.id}  ·  ${reservation.hotelName}',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(color: hotelMuted, fontSize: 11),
+            style: TextStyle(color: colors.secondaryText, fontSize: 11),
           ),
           const SizedBox(height: 14),
           Row(
             children: [
-              const Icon(Icons.bed_outlined, size: 16, color: hotelCyan),
+              Icon(Icons.bed_outlined, size: 16, color: colors.accent),
               const SizedBox(width: 7),
               Expanded(
                 child: Text(
                   '${reservation.roomType}  ·  ${reservation.roomCount} ${reservation.roomCount == 1 ? 'room' : 'rooms'}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: hotelWhite, fontSize: 12),
+                  style: TextStyle(color: colors.heading, fontSize: 12),
                 ),
               ),
             ],
@@ -70,10 +72,10 @@ class ReservationCard extends StatelessWidget {
           const SizedBox(height: 9),
           Row(
             children: [
-              const Icon(
+              Icon(
                 Icons.calendar_today_outlined,
                 size: 14,
-                color: hotelMuted,
+                color: colors.secondaryText,
               ),
               const SizedBox(width: 7),
               Expanded(
@@ -81,13 +83,13 @@ class ReservationCard extends StatelessWidget {
                   '${formatDate(reservation.checkIn)} – ${formatDate(reservation.checkOut)}  ·  ${reservation.nights} nights',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: hotelMuted, fontSize: 11),
+                  style: TextStyle(color: colors.secondaryText, fontSize: 11),
                 ),
               ),
               Text(
                 formatCurrency(reservation.totalPrice),
-                style: const TextStyle(
-                  color: hotelYellow,
+                style: TextStyle(
+                  color: colors.highlight,
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
                 ),
@@ -108,10 +110,10 @@ class ReservationCard extends StatelessWidget {
                   label: reservation.paymentStatus,
                 ),
                 const Spacer(),
-                const Icon(
+                Icon(
                   Icons.arrow_forward_ios_rounded,
                   size: 13,
-                  color: hotelMuted,
+                  color: colors.secondaryText,
                 ),
               ],
             ),
@@ -130,12 +132,16 @@ class _MiniInfo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = HotelThemeColors.of(context);
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, size: 13, color: hotelMuted),
+        Icon(icon, size: 13, color: colors.secondaryText),
         const SizedBox(width: 5),
-        Text(label, style: const TextStyle(color: hotelMuted, fontSize: 11)),
+        Text(
+          label,
+          style: TextStyle(color: colors.secondaryText, fontSize: 11),
+        ),
       ],
     );
   }

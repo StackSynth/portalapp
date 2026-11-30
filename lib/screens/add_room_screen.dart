@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../theme/hotel_theme.dart';
 import '../widgets/hotel_ui.dart';
 
 class AddRoomScreen extends StatefulWidget {
@@ -66,6 +67,7 @@ class _AddRoomScreenState extends State<AddRoomScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = HotelThemeColors.of(context);
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(
@@ -91,12 +93,14 @@ class _AddRoomScreenState extends State<AddRoomScreen> {
                   ),
                   const SizedBox(height: 18),
                   _section(
+                    context,
                     title: 'Basic room details',
                     subtitle: 'Set the room identity and guest capacity.',
                     child: Column(
                       children: [
                         _responsiveRow(
                           _textField(
+                            context: context,
                             label: 'Room number',
                             controller: _roomNumberController,
                             icon: Icons.tag_rounded,
@@ -104,6 +108,7 @@ class _AddRoomScreenState extends State<AddRoomScreen> {
                                 _required(value, 'Room number'),
                           ),
                           _textField(
+                            context: context,
                             label: 'Room name',
                             controller: _roomNameController,
                             icon: Icons.bed_outlined,
@@ -111,9 +116,13 @@ class _AddRoomScreenState extends State<AddRoomScreen> {
                           ),
                         ),
                         const SizedBox(height: 14),
-                        _responsiveRow(_categoryField(), _acSelector()),
+                        _responsiveRow(
+                          _categoryField(context),
+                          _acSelector(context),
+                        ),
                         const SizedBox(height: 14),
                         _textField(
+                          context: context,
                           label: 'Maximum guest capacity',
                           controller: _capacityController,
                           icon: Icons.people_outline_rounded,
@@ -124,12 +133,14 @@ class _AddRoomScreenState extends State<AddRoomScreen> {
                     ),
                   ),
                   _section(
+                    context,
                     title: 'Pricing',
                     subtitle: 'Enter the nightly rate and optional surcharges.',
                     child: Column(
                       children: [
                         _responsiveRow(
                           _textField(
+                            context: context,
                             label: 'Price per night',
                             controller: _priceController,
                             icon: Icons.currency_rupee_rounded,
@@ -144,6 +155,7 @@ class _AddRoomScreenState extends State<AddRoomScreen> {
                             ),
                           ),
                           _textField(
+                            context: context,
                             label: 'Extra guest charges',
                             controller: _extraGuestChargeController,
                             icon: Icons.person_add_alt_1_rounded,
@@ -160,6 +172,7 @@ class _AddRoomScreenState extends State<AddRoomScreen> {
                         ),
                         const SizedBox(height: 14),
                         _textField(
+                          context: context,
                           label: 'Weekend price (optional)',
                           controller: _weekendPriceController,
                           icon: Icons.weekend_outlined,
@@ -177,24 +190,27 @@ class _AddRoomScreenState extends State<AddRoomScreen> {
                     ),
                   ),
                   _section(
+                    context,
                     title: 'Room inventory',
                     subtitle: 'Set how many rooms are available to manage.',
                     child: Column(
                       children: [
                         _responsiveRow(
                           _textField(
+                            context: context,
                             label: 'Total number of rooms',
                             controller: _totalRoomsController,
                             icon: Icons.meeting_room_outlined,
                             keyboardType: TextInputType.number,
                             validator: _validatePositiveInteger,
                           ),
-                          _availabilitySelector(),
+                          _availabilitySelector(context),
                         ),
                       ],
                     ),
                   ),
                   _section(
+                    context,
                     title: 'Room facilities',
                     subtitle: 'Select all amenities included with this room.',
                     child: Wrap(
@@ -214,21 +230,23 @@ class _AddRoomScreenState extends State<AddRoomScreen> {
                                 }
                               });
                             },
-                            selectedColor: hotelCyan.withValues(alpha: .18),
-                            checkmarkColor: hotelCyan,
+                            selectedColor: colors.accent.withValues(alpha: .18),
+                            checkmarkColor: colors.accent,
                             side: BorderSide(
                               color: _selectedAmenities.contains(amenity)
-                                  ? hotelCyan.withValues(alpha: .55)
-                                  : hotelBorder,
+                                  ? colors.accent.withValues(alpha: .55)
+                                  : colors.border,
                             ),
                           ),
                       ],
                     ),
                   ),
                   _section(
+                    context,
                     title: 'Room description',
                     subtitle: 'Add helpful details about the room.',
                     child: _textField(
+                      context: context,
                       label: 'Description (optional)',
                       controller: _descriptionController,
                       icon: Icons.notes_rounded,
@@ -237,6 +255,7 @@ class _AddRoomScreenState extends State<AddRoomScreen> {
                     ),
                   ),
                   _section(
+                    context,
                     title: 'Room images',
                     subtitle:
                         'Choose photos from this device. Images stay here.',
@@ -246,31 +265,31 @@ class _AddRoomScreenState extends State<AddRoomScreen> {
                         Container(
                           padding: const EdgeInsets.all(18),
                           decoration: BoxDecoration(
-                            color: hotelBackground,
+                            color: colors.input,
                             borderRadius: BorderRadius.circular(16),
-                            border: Border.all(color: hotelBorder),
+                            border: Border.all(color: colors.border),
                           ),
                           child: Column(
                             children: [
-                              const Icon(
+                              Icon(
                                 Icons.add_photo_alternate_outlined,
                                 size: 34,
-                                color: hotelCyan,
+                                color: colors.accent,
                               ),
                               const SizedBox(height: 9),
-                              const Text(
+                              Text(
                                 'Show off this room',
                                 style: TextStyle(
-                                  color: hotelWhite,
+                                  color: colors.heading,
                                   fontWeight: FontWeight.w700,
                                 ),
                               ),
                               const SizedBox(height: 4),
-                              const Text(
+                              Text(
                                 'Select one or more images to preview.',
                                 textAlign: TextAlign.center,
                                 style: TextStyle(
-                                  color: hotelMuted,
+                                  color: colors.secondaryText,
                                   fontSize: 12,
                                 ),
                               ),
@@ -294,8 +313,8 @@ class _AddRoomScreenState extends State<AddRoomScreen> {
                                       : 'Add images',
                                 ),
                                 style: OutlinedButton.styleFrom(
-                                  foregroundColor: hotelCyan,
-                                  side: const BorderSide(color: hotelCyan),
+                                  foregroundColor: colors.accent,
+                                  side: BorderSide(color: colors.accent),
                                 ),
                               ),
                             ],
@@ -321,8 +340,8 @@ class _AddRoomScreenState extends State<AddRoomScreen> {
                         icon: const Icon(Icons.refresh_rounded, size: 18),
                         label: const Text('Reset'),
                         style: OutlinedButton.styleFrom(
-                          foregroundColor: hotelMuted,
-                          side: const BorderSide(color: hotelBorder),
+                          foregroundColor: colors.secondaryText,
+                          side: BorderSide(color: colors.border),
                         ),
                       ),
                     ],
@@ -338,8 +357,8 @@ class _AddRoomScreenState extends State<AddRoomScreen> {
                         style: TextStyle(fontWeight: FontWeight.w700),
                       ),
                       style: FilledButton.styleFrom(
-                        backgroundColor: hotelCyan,
-                        foregroundColor: hotelBackground,
+                        backgroundColor: colors.accent,
+                        foregroundColor: colors.background,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(14),
                         ),
@@ -355,11 +374,13 @@ class _AddRoomScreenState extends State<AddRoomScreen> {
     );
   }
 
-  Widget _section({
+  Widget _section(
+    BuildContext context, {
     required String title,
     required String subtitle,
     required Widget child,
   }) {
+    final colors = HotelThemeColors.of(context);
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
       child: HotelCard(
@@ -369,8 +390,8 @@ class _AddRoomScreenState extends State<AddRoomScreen> {
           children: [
             Text(
               title,
-              style: const TextStyle(
-                color: hotelWhite,
+              style: TextStyle(
+                color: colors.heading,
                 fontSize: 16,
                 fontWeight: FontWeight.w700,
               ),
@@ -378,7 +399,7 @@ class _AddRoomScreenState extends State<AddRoomScreen> {
             const SizedBox(height: 4),
             Text(
               subtitle,
-              style: const TextStyle(color: hotelMuted, fontSize: 11),
+              style: TextStyle(color: colors.secondaryText, fontSize: 11),
             ),
             const SizedBox(height: 16),
             child,
@@ -410,6 +431,7 @@ class _AddRoomScreenState extends State<AddRoomScreen> {
   }
 
   Widget _textField({
+    required BuildContext context,
     required String label,
     required TextEditingController controller,
     required IconData icon,
@@ -426,17 +448,21 @@ class _AddRoomScreenState extends State<AddRoomScreen> {
       minLines: minLines,
       maxLines: maxLines,
       textCapitalization: TextCapitalization.sentences,
-      decoration: _inputDecoration(label, icon),
+      decoration: _inputDecoration(context, label, icon),
     );
   }
 
-  Widget _categoryField() {
+  Widget _categoryField(BuildContext context) {
     return DropdownButtonFormField<String>(
       key: const ValueKey('room-category'),
       initialValue: _category,
       isExpanded: true,
       validator: (value) => value == null ? 'Choose a room category.' : null,
-      decoration: _inputDecoration('Room category', Icons.category_outlined),
+      decoration: _inputDecoration(
+        context,
+        'Room category',
+        Icons.category_outlined,
+      ),
       items: [
         for (final category in _categories)
           DropdownMenuItem(value: category, child: Text(category)),
@@ -445,8 +471,9 @@ class _AddRoomScreenState extends State<AddRoomScreen> {
     );
   }
 
-  Widget _acSelector() {
+  Widget _acSelector(BuildContext context) {
     return _choiceField(
+      context,
       label: 'Air conditioning',
       child: SegmentedButton<bool>(
         segments: const [
@@ -469,8 +496,9 @@ class _AddRoomScreenState extends State<AddRoomScreen> {
     );
   }
 
-  Widget _availabilitySelector() {
+  Widget _availabilitySelector(BuildContext context) {
     return _choiceField(
+      context,
       label: 'Room availability',
       child: SegmentedButton<bool>(
         segments: const [
@@ -485,7 +513,12 @@ class _AddRoomScreenState extends State<AddRoomScreen> {
     );
   }
 
-  Widget _choiceField({required String label, required Widget child}) {
+  Widget _choiceField(
+    BuildContext context, {
+    required String label,
+    required Widget child,
+  }) {
+    final colors = HotelThemeColors.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -493,7 +526,7 @@ class _AddRoomScreenState extends State<AddRoomScreen> {
           padding: const EdgeInsets.only(left: 4, bottom: 8),
           child: Text(
             label,
-            style: const TextStyle(color: hotelMuted, fontSize: 12),
+            style: TextStyle(color: colors.secondaryText, fontSize: 12),
           ),
         ),
         child,
@@ -501,41 +534,45 @@ class _AddRoomScreenState extends State<AddRoomScreen> {
     );
   }
 
-  InputDecoration _inputDecoration(String label, IconData icon) =>
-      InputDecoration(
-        labelText: label,
-        prefixIcon: Icon(icon, size: 19),
-        filled: true,
-        fillColor: hotelBackground,
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 14,
-          vertical: 15,
-        ),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: hotelBorder),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: hotelBorder),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: hotelCyan, width: 1.4),
-        ),
-        errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: hotelRed),
-        ),
-        focusedErrorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: hotelRed, width: 1.4),
-        ),
-      );
+  InputDecoration _inputDecoration(
+    BuildContext context,
+    String label,
+    IconData icon,
+  ) {
+    final colors = HotelThemeColors.of(context);
+    return InputDecoration(
+      labelText: label,
+      prefixIcon: Icon(icon, size: 19),
+      filled: true,
+      fillColor: colors.input,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide(color: colors.border),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide(color: colors.border),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide(color: colors.accent, width: 1.4),
+      ),
+      errorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide(color: colors.error),
+      ),
+      focusedErrorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide(color: colors.error, width: 1.4),
+      ),
+    );
+  }
 
   Widget _imagePreviews() {
     return LayoutBuilder(
       builder: (context, constraints) {
+        final colors = HotelThemeColors.of(context);
         final columns = constraints.maxWidth >= 540
             ? 4
             : constraints.maxWidth >= 360
@@ -564,8 +601,8 @@ class _AddRoomScreenState extends State<AddRoomScreen> {
                     onPressed: () => setState(() => _images.removeAt(index)),
                     icon: const Icon(Icons.close_rounded, size: 17),
                     style: IconButton.styleFrom(
-                      backgroundColor: hotelBackground.withValues(alpha: .9),
-                      foregroundColor: hotelWhite,
+                      backgroundColor: colors.background.withValues(alpha: .9),
+                      foregroundColor: colors.heading,
                       minimumSize: const Size(32, 32),
                       padding: EdgeInsets.zero,
                     ),

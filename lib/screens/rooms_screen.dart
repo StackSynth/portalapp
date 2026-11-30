@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../data/mock_data.dart';
+import '../theme/hotel_theme.dart';
 import 'add_room_screen.dart';
 import '../widgets/hotel_ui.dart';
 
@@ -18,6 +19,7 @@ class _RoomsScreenState extends State<RoomsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = HotelThemeColors.of(context);
     final rooms = widget.rooms
         .where((room) => _filter == null || room.status == _filter)
         .toList();
@@ -44,8 +46,8 @@ class _RoomsScreenState extends State<RoomsScreen> {
                   icon: const Icon(Icons.add_rounded, size: 19),
                   label: const Text('Add room'),
                   style: FilledButton.styleFrom(
-                    backgroundColor: hotelCyan,
-                    foregroundColor: hotelBackground,
+                    backgroundColor: colors.accent,
+                    foregroundColor: colors.background,
                     visualDensity: VisualDensity.compact,
                   ),
                 ),
@@ -64,7 +66,7 @@ class _RoomsScreenState extends State<RoomsScreen> {
                     for (final status in RoomStatus.values)
                       _RoomFilter(
                         label: roomStatusLabel(status),
-                        color: roomColor(status),
+                        color: roomColor(context, status),
                         selected: _filter == status,
                         onTap: () => setState(() => _filter = status),
                       ),
@@ -126,9 +128,10 @@ class _RoomsScreenState extends State<RoomsScreen> {
   }
 
   void _showRoomDetails(BuildContext context, HotelRoom room) {
+    final colors = HotelThemeColors.of(context);
     showModalBottomSheet<void>(
       context: context,
-      backgroundColor: hotelSurface,
+      backgroundColor: colors.surface,
       showDragHandle: true,
       builder: (context) => SafeArea(
         child: Padding(
@@ -139,8 +142,8 @@ class _RoomsScreenState extends State<RoomsScreen> {
             children: [
               Text(
                 'Room ${room.number}',
-                style: const TextStyle(
-                  color: hotelWhite,
+                style: TextStyle(
+                  color: colors.heading,
                   fontSize: 20,
                   fontWeight: FontWeight.w800,
                 ),
@@ -166,7 +169,7 @@ class _RoomsScreenState extends State<RoomsScreen> {
               const SizedBox(height: 8),
               StatusBadge(
                 label: roomStatusLabel(room.status),
-                color: roomColor(room.status),
+                color: roomColor(context, room.status),
               ),
             ],
           ),
@@ -184,7 +187,8 @@ class _RoomCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = roomColor(room.status);
+    final colors = HotelThemeColors.of(context);
+    final color = roomColor(context, room.status);
     return HotelCard(
       onTap: onTap,
       padding: const EdgeInsets.all(14),
@@ -206,8 +210,8 @@ class _RoomCard extends StatelessWidget {
           const SizedBox(height: 12),
           Text(
             'Room ${room.number}',
-            style: const TextStyle(
-              color: hotelWhite,
+            style: TextStyle(
+              color: colors.heading,
               fontSize: 17,
               fontWeight: FontWeight.w800,
             ),
@@ -215,17 +219,17 @@ class _RoomCard extends StatelessWidget {
           const SizedBox(height: 3),
           Text(
             room.category,
-            style: const TextStyle(color: hotelMuted, fontSize: 11),
+            style: TextStyle(color: colors.secondaryText, fontSize: 11),
           ),
           Text(
             '${room.hasAc ? 'AC' : 'Non-AC'}  ·  ${room.capacity} guests',
-            style: const TextStyle(color: hotelMuted, fontSize: 10),
+            style: TextStyle(color: colors.secondaryText, fontSize: 10),
           ),
           const SizedBox(height: 5),
           Text(
             '${formatCurrency(room.pricePerNight)} / night',
-            style: const TextStyle(
-              color: hotelWhite,
+            style: TextStyle(
+              color: colors.heading,
               fontSize: 11,
               fontWeight: FontWeight.w700,
             ),
@@ -236,7 +240,7 @@ class _RoomCard extends StatelessWidget {
             const SizedBox(height: 6),
             Text(
               room.currentGuest!,
-              style: const TextStyle(color: hotelMuted, fontSize: 10),
+              style: TextStyle(color: colors.secondaryText, fontSize: 10),
             ),
           ],
         ],
@@ -250,28 +254,30 @@ class _RoomFilter extends StatelessWidget {
     required this.label,
     required this.selected,
     required this.onTap,
-    this.color = hotelCyan,
+    this.color,
   });
 
   final String label;
   final bool selected;
   final VoidCallback onTap;
-  final Color color;
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
+    final colors = HotelThemeColors.of(context);
+    final chipColor = color ?? colors.accent;
     return Padding(
       padding: const EdgeInsets.only(right: 8),
       child: ActionChip(
         onPressed: onTap,
         label: Text(label),
         labelStyle: TextStyle(
-          color: selected ? hotelBackground : hotelWhite,
+          color: selected ? colors.background : colors.heading,
           fontSize: 11,
           fontWeight: FontWeight.w600,
         ),
-        backgroundColor: selected ? color : hotelSurface,
-        side: BorderSide(color: selected ? color : hotelBorder),
+        backgroundColor: selected ? chipColor : colors.surface,
+        side: BorderSide(color: selected ? chipColor : colors.border),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         padding: const EdgeInsets.symmetric(horizontal: 3),
       ),
@@ -286,25 +292,28 @@ class _RoomProperty extends StatelessWidget {
   final String value;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 6),
-    child: Row(
-      children: [
-        Expanded(
-          child: Text(
-            label,
-            style: const TextStyle(color: hotelMuted, fontSize: 12),
+  Widget build(BuildContext context) {
+    final colors = HotelThemeColors.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              label,
+              style: TextStyle(color: colors.secondaryText, fontSize: 12),
+            ),
           ),
-        ),
-        Text(
-          value,
-          style: const TextStyle(
-            color: hotelWhite,
-            fontSize: 12,
-            fontWeight: FontWeight.w600,
+          Text(
+            value,
+            style: TextStyle(
+              color: colors.heading,
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+            ),
           ),
-        ),
-      ],
-    ),
-  );
+        ],
+      ),
+    );
+  }
 }

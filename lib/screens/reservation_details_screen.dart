@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../data/mock_data.dart';
+import '../theme/hotel_theme.dart';
 import '../widgets/hotel_ui.dart';
 
 class ReservationDetailsScreen extends StatefulWidget {
@@ -44,16 +45,17 @@ class _ReservationDetailsScreenState extends State<ReservationDetailsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = HotelThemeColors.of(context);
     final reservation = widget.reservation;
-    final color = reservationColor(_status);
+    final color = reservationColor(context, _status);
     final subtotal = reservation.totalPrice / 1.12;
     final taxes = reservation.totalPrice - subtotal;
 
     return Scaffold(
-      backgroundColor: hotelBackground,
+      backgroundColor: colors.background,
       appBar: AppBar(
-        backgroundColor: hotelBackground,
-        foregroundColor: hotelWhite,
+        backgroundColor: colors.background,
+        foregroundColor: colors.heading,
         title: const Text(
           'Reservation details',
           style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
@@ -68,11 +70,11 @@ class _ReservationDetailsScreenState extends State<ReservationDetailsScreen> {
               children: [
                 Row(
                   children: [
-                    const Expanded(
+                    Expanded(
                       child: Text(
                         'RESERVATION ID',
                         style: TextStyle(
-                          color: hotelMuted,
+                          color: colors.secondaryText,
                           fontSize: 10,
                           letterSpacing: 1.2,
                           fontWeight: FontWeight.w700,
@@ -85,8 +87,8 @@ class _ReservationDetailsScreenState extends State<ReservationDetailsScreen> {
                 const SizedBox(height: 7),
                 Text(
                   reservation.id,
-                  style: const TextStyle(
-                    color: hotelWhite,
+                  style: TextStyle(
+                    color: colors.heading,
                     fontSize: 20,
                     fontWeight: FontWeight.w800,
                   ),
@@ -94,7 +96,7 @@ class _ReservationDetailsScreenState extends State<ReservationDetailsScreen> {
                 const SizedBox(height: 5),
                 Text(
                   reservation.hotelName,
-                  style: const TextStyle(color: hotelMuted, fontSize: 12),
+                  style: TextStyle(color: colors.secondaryText, fontSize: 12),
                 ),
               ],
             ),
@@ -116,8 +118,8 @@ class _ReservationDetailsScreenState extends State<ReservationDetailsScreen> {
                   icon: const Icon(Icons.phone_outlined, size: 17),
                   label: const Text('Contact customer'),
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: hotelCyan,
-                    side: const BorderSide(color: hotelCyan),
+                    foregroundColor: colors.accent,
+                    side: BorderSide(color: colors.accent),
                     padding: const EdgeInsets.symmetric(vertical: 12),
                   ),
                 ),
@@ -174,7 +176,7 @@ class _ReservationDetailsScreenState extends State<ReservationDetailsScreen> {
                 value: formatCurrency(subtotal),
               ),
               _DetailRow(label: 'Taxes and fees', value: formatCurrency(taxes)),
-              const Divider(color: hotelBorder, height: 22),
+              Divider(color: colors.border, height: 22),
               _DetailRow(
                 label: 'Total estimated price',
                 value: formatCurrency(reservation.totalPrice),
@@ -198,8 +200,8 @@ class _ReservationDetailsScreenState extends State<ReservationDetailsScreen> {
                   child: OutlinedButton(
                     onPressed: () => _updateStatus(ReservationStatus.cancelled),
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: hotelRed,
-                      side: const BorderSide(color: hotelRed),
+                      foregroundColor: colors.error,
+                      side: BorderSide(color: colors.error),
                       padding: const EdgeInsets.symmetric(vertical: 14),
                     ),
                     child: const Text('Reject'),
@@ -210,8 +212,8 @@ class _ReservationDetailsScreenState extends State<ReservationDetailsScreen> {
                   child: FilledButton(
                     onPressed: () => _updateStatus(ReservationStatus.confirmed),
                     style: FilledButton.styleFrom(
-                      backgroundColor: hotelGreen,
-                      foregroundColor: hotelBackground,
+                      backgroundColor: colors.success,
+                      foregroundColor: colors.background,
                       padding: const EdgeInsets.symmetric(vertical: 14),
                     ),
                     child: const Text('Accept'),
@@ -239,18 +241,19 @@ class _DetailSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = HotelThemeColors.of(context);
     return HotelCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              AccentIcon(icon: icon, color: hotelCyan, size: 34),
+              AccentIcon(icon: icon, color: colors.accent, size: 34),
               const SizedBox(width: 10),
               Text(
                 title,
-                style: const TextStyle(
-                  color: hotelWhite,
+                style: TextStyle(
+                  color: colors.heading,
                   fontSize: 14,
                   fontWeight: FontWeight.w700,
                 ),
@@ -278,6 +281,7 @@ class _DetailRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = HotelThemeColors.of(context);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: Row(
@@ -286,7 +290,7 @@ class _DetailRow extends StatelessWidget {
           Expanded(
             child: Text(
               label,
-              style: const TextStyle(color: hotelMuted, fontSize: 12),
+              style: TextStyle(color: colors.secondaryText, fontSize: 12),
             ),
           ),
           const SizedBox(width: 12),
@@ -295,7 +299,7 @@ class _DetailRow extends StatelessWidget {
               value,
               textAlign: TextAlign.end,
               style: TextStyle(
-                color: emphasize ? hotelYellow : hotelWhite,
+                color: emphasize ? colors.highlight : colors.heading,
                 fontSize: emphasize ? 14 : 12,
                 fontWeight: emphasize ? FontWeight.w800 : FontWeight.w600,
               ),

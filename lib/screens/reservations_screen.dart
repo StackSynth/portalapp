@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../data/mock_data.dart';
+import '../theme/hotel_theme.dart';
 import '../widgets/hotel_ui.dart';
 import '../widgets/reservation_card.dart';
 
@@ -37,6 +38,7 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
   }
 
   Future<void> _chooseArrivalDate() async {
+    final colors = HotelThemeColors.of(context);
     final selected = await showDatePicker(
       context: context,
       initialDate: _arrivalDateFilter ?? DateTime.now(),
@@ -45,7 +47,7 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
       builder: (context, child) => Theme(
         data: Theme.of(context).copyWith(
           colorScheme: Theme.of(context).colorScheme
-              .copyWith(primary: hotelCyan, surface: hotelSurface),
+              .copyWith(primary: colors.accent, surface: colors.surface),
         ),
         child: child!,
       ),
@@ -57,6 +59,7 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = HotelThemeColors.of(context);
     final query = _searchController.text.trim().toLowerCase();
     final filtered = widget.reservations.where((r) {
       final matchesStatus = _filter == null || r.status == _filter;
@@ -85,13 +88,16 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
               TextField(
                 controller: _searchController,
                 onChanged: (_) => setState(() {}),
-                style: const TextStyle(color: hotelWhite),
+                style: TextStyle(color: colors.heading),
                 decoration: InputDecoration(
                   hintText: 'Search guest, ID or room type',
-                  hintStyle: const TextStyle(color: hotelMuted, fontSize: 13),
-                  prefixIcon: const Icon(
+                  hintStyle: TextStyle(
+                    color: colors.secondaryText,
+                    fontSize: 13,
+                  ),
+                  prefixIcon: Icon(
                     Icons.search_rounded,
-                    color: hotelMuted,
+                    color: colors.secondaryText,
                   ),
                   suffixIcon: _searchController.text.isEmpty
                       ? null
@@ -100,25 +106,25 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
                             _searchController.clear();
                             setState(() {});
                           },
-                          icon: const Icon(
+                          icon: Icon(
                             Icons.close_rounded,
-                            color: hotelMuted,
+                            color: colors.secondaryText,
                           ),
                         ),
                   filled: true,
-                  fillColor: hotelSurface,
+                  fillColor: colors.input,
                   contentPadding: const EdgeInsets.symmetric(vertical: 13),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(16),
-                    borderSide: const BorderSide(color: hotelBorder),
+                    borderSide: BorderSide(color: colors.border),
                   ),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(16),
-                    borderSide: const BorderSide(color: hotelBorder),
+                    borderSide: BorderSide(color: colors.border),
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(16),
-                    borderSide: const BorderSide(color: hotelCyan),
+                    borderSide: BorderSide(color: colors.accent),
                   ),
                 ),
               ),
@@ -136,8 +142,8 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
                           Icons.calendar_today_outlined,
                           size: 14,
                           color: _arrivalDateFilter == null
-                              ? hotelMuted
-                              : hotelBackground,
+                              ? colors.secondaryText
+                              : colors.background,
                         ),
                         label: Text(
                           _arrivalDateFilter == null
@@ -146,18 +152,18 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
                         ),
                         labelStyle: TextStyle(
                           color: _arrivalDateFilter == null
-                              ? hotelWhite
-                              : hotelBackground,
+                              ? colors.heading
+                              : colors.background,
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
                         ),
                         backgroundColor: _arrivalDateFilter == null
-                            ? hotelSurface
-                            : hotelCyan,
+                            ? colors.surface
+                            : colors.accent,
                         side: BorderSide(
                           color: _arrivalDateFilter == null
-                              ? hotelBorder
-                              : hotelCyan,
+                              ? colors.border
+                              : colors.accent,
                         ),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
@@ -172,13 +178,13 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
                           onPressed: () =>
                               setState(() => _arrivalDateFilter = null),
                           label: const Text('Clear date'),
-                          labelStyle: const TextStyle(
-                            color: hotelWhite,
+                          labelStyle: TextStyle(
+                            color: colors.heading,
                             fontSize: 11,
                             fontWeight: FontWeight.w600,
                           ),
-                          backgroundColor: hotelSurface,
-                          side: const BorderSide(color: hotelBorder),
+                          backgroundColor: colors.surface,
+                          side: BorderSide(color: colors.border),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(12),
                           ),
@@ -194,7 +200,7 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
                       _FilterChip(
                         label: reservationLabel(status),
                         selected: _filter == status,
-                        color: reservationColor(status),
+                        color: reservationColor(context, status),
                         onTap: () => setState(() => _filter = status),
                       ),
                   ],
@@ -206,12 +212,10 @@ class _ReservationsScreenState extends State<ReservationsScreen> {
         Expanded(
           child: RefreshIndicator(
             onRefresh: _refresh,
-            color: hotelCyan,
-            backgroundColor: hotelSurface,
+            color: colors.accent,
+            backgroundColor: colors.surface,
             child: _loading
-                ? const Center(
-                    child: CircularProgressIndicator(color: hotelCyan),
-                  )
+                ? Center(child: CircularProgressIndicator(color: colors.accent))
                 : filtered.isEmpty
                 ? ListView(
                     children: const [
@@ -244,28 +248,30 @@ class _FilterChip extends StatelessWidget {
     required this.label,
     required this.selected,
     required this.onTap,
-    this.color = hotelCyan,
+    this.color,
   });
 
   final String label;
   final bool selected;
   final VoidCallback onTap;
-  final Color color;
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
+    final colors = HotelThemeColors.of(context);
+    final chipColor = color ?? colors.accent;
     return Padding(
       padding: const EdgeInsets.only(right: 8),
       child: ActionChip(
         onPressed: onTap,
         label: Text(label),
         labelStyle: TextStyle(
-          color: selected ? hotelBackground : hotelWhite,
+          color: selected ? colors.background : colors.heading,
           fontSize: 11,
           fontWeight: FontWeight.w600,
         ),
-        backgroundColor: selected ? color : hotelSurface,
-        side: BorderSide(color: selected ? color : hotelBorder),
+        backgroundColor: selected ? chipColor : colors.surface,
+        side: BorderSide(color: selected ? chipColor : colors.border),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         padding: const EdgeInsets.symmetric(horizontal: 4),
       ),

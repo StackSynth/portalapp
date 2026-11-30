@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../data/mock_data.dart';
+import '../theme/hotel_theme.dart';
 import '../widgets/hotel_ui.dart';
 import '../widgets/reservation_card.dart';
 
@@ -26,6 +27,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = HotelThemeColors.of(context);
     final firstOfMonth = DateTime(_month.year, _month.month);
     final startOffset = firstOfMonth.weekday - 1;
     final monthTitle = _monthTitle(_month);
@@ -63,9 +65,9 @@ class _CalendarScreenState extends State<CalendarScreen> {
                     onPressed: () => setState(
                       () => _month = DateTime(_month.year, _month.month - 1),
                     ),
-                    icon: const Icon(
+                    icon: Icon(
                       Icons.chevron_left_rounded,
-                      color: hotelWhite,
+                      color: colors.heading,
                     ),
                     tooltip: 'Previous month',
                   ),
@@ -73,8 +75,8 @@ class _CalendarScreenState extends State<CalendarScreen> {
                     child: Text(
                       monthTitle,
                       textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        color: hotelWhite,
+                      style: TextStyle(
+                        color: colors.heading,
                         fontWeight: FontWeight.w700,
                         fontSize: 16,
                       ),
@@ -84,9 +86,9 @@ class _CalendarScreenState extends State<CalendarScreen> {
                     onPressed: () => setState(
                       () => _month = DateTime(_month.year, _month.month + 1),
                     ),
-                    icon: const Icon(
+                    icon: Icon(
                       Icons.chevron_right_rounded,
-                      color: hotelWhite,
+                      color: colors.heading,
                     ),
                     tooltip: 'Next month',
                   ),
@@ -94,14 +96,14 @@ class _CalendarScreenState extends State<CalendarScreen> {
               ),
               const SizedBox(height: 6),
               Row(
-                children: const ['M', 'T', 'W', 'T', 'F', 'S', 'S']
+                children: ['M', 'T', 'W', 'T', 'F', 'S', 'S']
                     .map(
                       (day) => Expanded(
                         child: Center(
                           child: Text(
                             day,
-                            style: const TextStyle(
-                              color: hotelMuted,
+                            style: TextStyle(
+                              color: colors.secondaryText,
                               fontSize: 10,
                               fontWeight: FontWeight.w700,
                             ),
@@ -131,7 +133,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                   final inMonth = date.month == _month.month;
                   final selected = sameDate(date, _selectedDate);
                   final booked = _bookedFor(date);
-                  final color = _availabilityColor(booked);
+                  final color = _availabilityColor(context, booked);
                   return Semantics(
                     button: true,
                     label:
@@ -153,12 +155,12 @@ class _CalendarScreenState extends State<CalendarScreen> {
                         duration: const Duration(milliseconds: 180),
                         decoration: BoxDecoration(
                           color: selected
-                              ? hotelCyan.withValues(alpha: .18)
+                              ? colors.accent.withValues(alpha: .18)
                               : Colors.transparent,
                           borderRadius: BorderRadius.circular(12),
                           border: Border.all(
                             color: selected
-                                ? hotelCyan
+                                ? colors.accent
                                 : color.withValues(alpha: inMonth ? .25 : .08),
                             width: selected ? 1.5 : 1,
                           ),
@@ -170,8 +172,12 @@ class _CalendarScreenState extends State<CalendarScreen> {
                               '${date.day}',
                               style: TextStyle(
                                 color: inMonth
-                                    ? (selected ? hotelCyan : hotelWhite)
-                                    : hotelMuted.withValues(alpha: .45),
+                                    ? (selected
+                                          ? colors.accent
+                                          : colors.heading)
+                                    : colors.secondaryText.withValues(
+                                        alpha: .45,
+                                      ),
                                 fontSize: 12,
                                 fontWeight: selected
                                     ? FontWeight.w800
@@ -195,14 +201,14 @@ class _CalendarScreenState extends State<CalendarScreen> {
                 },
               ),
               const SizedBox(height: 12),
-              const Wrap(
+              Wrap(
                 spacing: 14,
                 runSpacing: 8,
                 alignment: WrapAlignment.center,
                 children: [
-                  _Legend(color: hotelGreen, label: 'Available'),
-                  _Legend(color: hotelOrange, label: 'Partially booked'),
-                  _Legend(color: hotelRed, label: 'Fully booked'),
+                  _Legend(color: colors.success, label: 'Available'),
+                  _Legend(color: colors.warning, label: 'Partially booked'),
+                  _Legend(color: colors.error, label: 'Fully booked'),
                 ],
               ),
             ],
@@ -215,24 +221,24 @@ class _CalendarScreenState extends State<CalendarScreen> {
             children: [
               Row(
                 children: [
-                  const Expanded(
+                  Expanded(
                     child: Text(
                       'Availability details',
                       style: TextStyle(
-                        color: hotelWhite,
+                        color: colors.heading,
                         fontSize: 15,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
                   ),
                   if (fullyBooked)
-                    const StatusBadge(label: 'FULLY BOOKED', color: hotelRed),
+                    StatusBadge(label: 'FULLY BOOKED', color: colors.error),
                 ],
               ),
               const SizedBox(height: 4),
               Text(
                 formatDate(_selectedDate, includeYear: true),
-                style: const TextStyle(color: hotelMuted, fontSize: 12),
+                style: TextStyle(color: colors.secondaryText, fontSize: 12),
               ),
               const SizedBox(height: 16),
               Row(
@@ -240,27 +246,27 @@ class _CalendarScreenState extends State<CalendarScreen> {
                   _AvailabilityMetric(
                     label: 'Total rooms',
                     value: '${widget.rooms.length}',
-                    color: hotelBlue,
+                    color: colors.info,
                   ),
                   _AvailabilityMetric(
                     label: 'Booked',
                     value: '$bookedRooms',
-                    color: fullyBooked ? hotelRed : hotelOrange,
+                    color: fullyBooked ? colors.error : colors.warning,
                   ),
                   _AvailabilityMetric(
                     label: 'Available',
                     value: '$availableRooms',
-                    color: availableRooms == 0 ? hotelRed : hotelGreen,
+                    color: availableRooms == 0 ? colors.error : colors.success,
                   ),
                 ],
               ),
               if (fullyBooked) ...[
                 const SizedBox(height: 13),
-                const Row(
+                Row(
                   children: [
                     Icon(
                       Icons.error_outline_rounded,
-                      color: hotelRed,
+                      color: colors.error,
                       size: 17,
                     ),
                     SizedBox(width: 7),
@@ -268,7 +274,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                       child: Text(
                         'All hotel rooms are booked for this date.',
                         style: TextStyle(
-                          color: hotelRed,
+                          color: colors.error,
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
                         ),
@@ -313,12 +319,13 @@ class _CalendarScreenState extends State<CalendarScreen> {
       .where((reservation) => reservationCoversDate(reservation, date))
       .fold<int>(0, (total, reservation) => total + reservation.roomCount);
 
-  Color _availabilityColor(int booked) {
+  Color _availabilityColor(BuildContext context, int booked) {
+    final colors = HotelThemeColors.of(context);
     if (widget.rooms.isNotEmpty && booked >= widget.rooms.length) {
-      return hotelRed;
+      return colors.error;
     }
-    if (booked > 0) return hotelOrange;
-    return hotelGreen;
+    if (booked > 0) return colors.warning;
+    return colors.success;
   }
 
   String _monthTitle(DateTime date) {
@@ -352,23 +359,29 @@ class _AvailabilityMetric extends StatelessWidget {
   final Color color;
 
   @override
-  Widget build(BuildContext context) => Expanded(
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(label, style: const TextStyle(color: hotelMuted, fontSize: 10)),
-        const SizedBox(height: 5),
-        Text(
-          value,
-          style: TextStyle(
-            color: color,
-            fontSize: 19,
-            fontWeight: FontWeight.w800,
+  Widget build(BuildContext context) {
+    final colors = HotelThemeColors.of(context);
+    return Expanded(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: TextStyle(color: colors.secondaryText, fontSize: 10),
           ),
-        ),
-      ],
-    ),
-  );
+          const SizedBox(height: 5),
+          Text(
+            value,
+            style: TextStyle(
+              color: color,
+              fontSize: 19,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _Legend extends StatelessWidget {
@@ -378,16 +391,19 @@ class _Legend extends StatelessWidget {
   final String label;
 
   @override
-  Widget build(BuildContext context) => Row(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      Container(
-        width: 7,
-        height: 7,
-        decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-      ),
-      const SizedBox(width: 5),
-      Text(label, style: const TextStyle(color: hotelMuted, fontSize: 9)),
-    ],
-  );
+  Widget build(BuildContext context) {
+    final colors = HotelThemeColors.of(context);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 7,
+          height: 7,
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+        ),
+        const SizedBox(width: 5),
+        Text(label, style: TextStyle(color: colors.secondaryText, fontSize: 9)),
+      ],
+    );
+  }
 }

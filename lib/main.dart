@@ -7,64 +7,107 @@ import 'screens/profile_screen.dart';
 import 'screens/reservation_details_screen.dart';
 import 'screens/reservations_screen.dart';
 import 'screens/rooms_screen.dart';
+import 'theme/hotel_theme.dart';
+import 'theme/theme_controller.dart';
 import 'widgets/hotel_ui.dart';
 
 void main() {
   runApp(const HotelManagerApp());
 }
 
-class HotelManagerApp extends StatelessWidget {
+class HotelManagerApp extends StatefulWidget {
   const HotelManagerApp({super.key});
 
   @override
+  State<HotelManagerApp> createState() => _HotelManagerAppState();
+}
+
+class _HotelManagerAppState extends State<HotelManagerApp> {
+  final _themeController = ThemeController();
+  late Future<void> _themeInitialization;
+
+  @override
+  void initState() {
+    super.initState();
+    _themeInitialization = _themeController.load();
+  }
+
+  @override
+  void dispose() {
+    _themeController.dispose();
+    super.dispose();
+  }
+
+  void _retryThemeLoad() {
+    setState(() => _themeInitialization = _themeController.load());
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'The Grand Crest | Hotel Manager',
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        useMaterial3: true,
-        brightness: Brightness.dark,
-        scaffoldBackgroundColor: hotelBackground,
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: hotelCyan,
-          brightness: Brightness.dark,
-          surface: hotelSurface,
+    return AnimatedBuilder(
+      animation: _themeController,
+      builder: (context, _) => MaterialApp(
+        title: 'The Grand Crest | Hotel Manager',
+        debugShowCheckedModeBanner: false,
+        theme: lightTheme,
+        darkTheme: darkTheme,
+        themeMode: _themeController.themeMode,
+        themeAnimationDuration: const Duration(milliseconds: 300),
+        home: FutureBuilder<void>(
+          future: _themeInitialization,
+          builder: (context, snapshot) {
+            if (snapshot.hasError) {
+              return _ThemeLoadError(onRetry: _retryThemeLoad);
+            }
+            if (snapshot.connectionState != ConnectionState.done) {
+              return const Scaffold(
+                body: Center(child: CircularProgressIndicator()),
+              );
+            }
+            return ManagerHome(themeController: _themeController);
+          },
         ),
-        navigationBarTheme: NavigationBarThemeData(
-          backgroundColor: const Color(0xFF222222),
-          indicatorColor: hotelCyan.withValues(alpha: .18),
-          labelTextStyle: WidgetStateProperty.resolveWith(
-            (states) => TextStyle(
-              color: states.contains(WidgetState.selected)
-                  ? hotelCyan
-                  : hotelMuted,
-              fontSize: 10,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          iconTheme: WidgetStateProperty.resolveWith(
-            (states) => IconThemeData(
-              color: states.contains(WidgetState.selected)
-                  ? hotelCyan
-                  : hotelMuted,
-              size: 22,
-            ),
-          ),
-        ),
-        appBarTheme: const AppBarTheme(
-          backgroundColor: hotelBackground,
-          foregroundColor: hotelWhite,
-          centerTitle: false,
-        ),
-        fontFamily: 'Roboto',
       ),
-      home: const ManagerHome(),
+    );
+  }
+}
+
+class _ThemeLoadError extends StatelessWidget {
+  const _ThemeLoadError({required this.onRetry});
+
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = HotelThemeColors.of(context);
+    return Scaffold(
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.settings_outlined, color: colors.error, size: 36),
+              const SizedBox(height: 12),
+              Text(
+                'Could not load appearance preferences.',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: colors.heading),
+              ),
+              const SizedBox(height: 8),
+              FilledButton(onPressed: onRetry, child: const Text('Try again')),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
 
 class ManagerHome extends StatefulWidget {
-  const ManagerHome({super.key});
+  const ManagerHome({required this.themeController, super.key});
+
+  final ThemeController themeController;
 
   @override
   State<ManagerHome> createState() => _ManagerHomeState();
@@ -91,19 +134,20 @@ class _ManagerHomeState extends State<ManagerHome> {
   }
 
   void _showNotifications() {
+    final colors = HotelThemeColors.of(context);
     showModalBottomSheet<void>(
       context: context,
-      backgroundColor: hotelSurface,
+      backgroundColor: colors.surface,
       showDragHandle: true,
       builder: (context) => SafeArea(
         child: ListView(
           shrinkWrap: true,
           padding: const EdgeInsets.fromLTRB(20, 6, 20, 24),
-          children: const [
+          children: [
             Text(
               'Notifications',
               style: TextStyle(
-                color: hotelWhite,
+                color: colors.heading,
                 fontSize: 19,
                 fontWeight: FontWeight.w800,
               ),
@@ -111,7 +155,7 @@ class _ManagerHomeState extends State<ManagerHome> {
             SizedBox(height: 16),
             _NotificationItem(
               icon: Icons.bookmark_added_outlined,
-              color: hotelGreen,
+              color: colors.success,
               title: 'New reservation received',
               subtitle: 'Isha Kapoor · Executive Suite',
               time: '12 min ago',
@@ -119,7 +163,7 @@ class _ManagerHomeState extends State<ManagerHome> {
             SizedBox(height: 10),
             _NotificationItem(
               icon: Icons.login_rounded,
-              color: hotelCyan,
+              color: colors.accent,
               title: 'Guest check-in today',
               subtitle: 'Aarav Mehta · Room 204',
               time: 'Today',
@@ -127,7 +171,7 @@ class _ManagerHomeState extends State<ManagerHome> {
             SizedBox(height: 10),
             _NotificationItem(
               icon: Icons.cleaning_services_outlined,
-              color: hotelOrange,
+              color: colors.warning,
               title: 'Room maintenance',
               subtitle: 'Room 102 is marked for maintenance',
               time: 'Yesterday',
@@ -158,7 +202,11 @@ class _ManagerHomeState extends State<ManagerHome> {
         rooms: _rooms,
         onOpenReservation: _openReservation,
       ),
-      ProfileScreen(onNotifications: _showNotifications),
+      ProfileScreen(
+        onNotifications: _showNotifications,
+        themeMode: widget.themeController.themeMode,
+        onThemeModeChanged: widget.themeController.setThemeMode,
+      ),
     ];
 
     return Scaffold(
@@ -225,6 +273,7 @@ class _NotificationItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = HotelThemeColors.of(context);
     return HotelCard(
       child: Row(
         children: [
@@ -236,8 +285,8 @@ class _NotificationItem extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: const TextStyle(
-                    color: hotelWhite,
+                  style: TextStyle(
+                    color: colors.heading,
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
                   ),
@@ -245,12 +294,15 @@ class _NotificationItem extends StatelessWidget {
                 const SizedBox(height: 4),
                 Text(
                   subtitle,
-                  style: const TextStyle(color: hotelMuted, fontSize: 11),
+                  style: TextStyle(color: colors.secondaryText, fontSize: 11),
                 ),
               ],
             ),
           ),
-          Text(time, style: const TextStyle(color: hotelMuted, fontSize: 9)),
+          Text(
+            time,
+            style: TextStyle(color: colors.secondaryText, fontSize: 9),
+          ),
         ],
       ),
     );
