@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../theme/hotel_theme.dart';
 import '../widgets/hotel_ui.dart';
@@ -8,12 +9,14 @@ class ProfileScreen extends StatefulWidget {
     required this.onNotifications,
     required this.themeMode,
     required this.onThemeModeChanged,
+    this.canInviteManagers = false,
     super.key,
   });
 
   final VoidCallback onNotifications;
   final ThemeMode themeMode;
   final Future<void> Function(ThemeMode) onThemeModeChanged;
+  final bool canInviteManagers;
 
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
@@ -31,6 +34,26 @@ class _ProfileScreenState extends State<ProfileScreen> {
           subtitle: 'Your account and preferences',
         ),
         const SizedBox(height: 18),
+        if (widget.canInviteManagers) ...[
+          Text(
+            'TEAM',
+            style: TextStyle(
+              color: colors.secondaryText,
+              fontSize: 10,
+              letterSpacing: 1.4,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 10),
+          _ProfileAction(
+            icon: Icons.person_add_alt_1_rounded,
+            title: 'Invite manager',
+            subtitle: 'Send a secure sign-in invitation by email',
+            color: colors.accent,
+            onTap: _inviteManager,
+          ),
+          const SizedBox(height: 12),
+        ],
         HotelCard(
           child: Row(
             children: [
@@ -166,6 +189,71 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ),
       ],
     );
+  }
+
+  Future<void> _inviteManager() async {
+    final formKey = GlobalKey<FormState>();
+    final emailController = TextEditingController();
+    try {
+      final email = await showDialog<String>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('Invite manager'),
+          content: Form(
+            key: formKey,
+            child: TextFormField(
+              controller: emailController,
+              autofocus: true,
+              keyboardType: TextInputType.emailAddress,
+              textInputAction: TextInputAction.done,
+              decoration: const InputDecoration(labelText: 'Manager email'),
+              validator: (value) {
+                final address = value?.trim() ?? '';
+                if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(address)) {
+                  return 'Enter a valid email address.';
+                }
+                return null;
+              },
+              onFieldSubmitted: (_) {
+                if (formKey.currentState?.validate() ?? false) {
+                  Navigator.of(dialogContext).pop(emailController.text.trim());
+                }
+              },
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () {
+                if (formKey.currentState?.validate() ?? false) {
+                  Navigator.of(dialogContext).pop(emailController.text.trim());
+                }
+              },
+              child: const Text('Send invitation'),
+            ),
+          ],
+        ),
+      );
+
+      if (email == null || !mounted) return;
+      await Supabase.instance.client.functions.invoke(
+        'invite-manager',
+        body: {'managerEmail': email},
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Invitation sent to $email.')));
+    } on Exception catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not send invitation: $error')),
+      );
+    } finally {
+      emailController.dispose();
+    }
   }
 
   Future<void> _changeTheme(ThemeMode mode) async {

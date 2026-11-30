@@ -4,6 +4,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:hotel_manager/data/mock_data.dart';
 import 'package:hotel_manager/main.dart';
+import 'package:hotel_manager/screens/login_screen.dart';
+import 'package:hotel_manager/screens/profile_screen.dart';
 import 'package:hotel_manager/screens/rooms_screen.dart';
 import 'package:hotel_manager/theme/hotel_theme.dart';
 import 'package:hotel_manager/theme/theme_controller.dart';
@@ -14,10 +16,46 @@ void main() {
     SharedPreferences.setMockInitialValues({});
   });
 
+  testWidgets('login requires a valid email and password', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(const MaterialApp(home: LoginScreen()));
+
+    await tester.tap(find.text('Sign in'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Enter your email.'), findsOneWidget);
+    expect(find.text('Enter your password.'), findsOneWidget);
+  });
+
+  testWidgets('admin invite form validates the manager email', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ProfileScreen(
+          onNotifications: () {},
+          themeMode: ThemeMode.system,
+          onThemeModeChanged: (_) async {},
+          canInviteManagers: true,
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Invite manager'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Send invitation'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Enter a valid email address.'), findsOneWidget);
+  });
+
   testWidgets('dashboard shows hotel overview and live mock metrics', (
     WidgetTester tester,
   ) async {
-    await tester.pumpWidget(const HotelManagerApp());
+    await tester.pumpWidget(
+      const HotelManagerApp(requireAuthentication: false),
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('Hotel overview'), findsOneWidget);
@@ -30,7 +68,9 @@ void main() {
   testWidgets('manager can open a reservation and accept it', (
     WidgetTester tester,
   ) async {
-    await tester.pumpWidget(const HotelManagerApp());
+    await tester.pumpWidget(
+      const HotelManagerApp(requireAuthentication: false),
+    );
     await tester.pumpAndSettle();
 
     await tester.tap(find.byIcon(Icons.book_online_outlined).first);
@@ -56,7 +96,9 @@ void main() {
   testWidgets('bottom navigation opens room management', (
     WidgetTester tester,
   ) async {
-    await tester.pumpWidget(const HotelManagerApp());
+    await tester.pumpWidget(
+      const HotelManagerApp(requireAuthentication: false),
+    );
     await tester.pumpAndSettle();
 
     await tester.tap(find.byIcon(Icons.bed_outlined).first);
@@ -74,7 +116,9 @@ void main() {
     tester.view.physicalSize = const Size(900, 1600);
     tester.view.devicePixelRatio = 1;
 
-    await tester.pumpWidget(const HotelManagerApp());
+    await tester.pumpWidget(
+      const HotelManagerApp(requireAuthentication: false),
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.byIcon(Icons.bed_outlined).first);
     await tester.pumpAndSettle();
@@ -128,7 +172,9 @@ void main() {
     addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
     tester.view.physicalSize = const Size(900, 1200);
     tester.view.devicePixelRatio = 1;
-    await tester.pumpWidget(const HotelManagerApp());
+    await tester.pumpWidget(
+      const HotelManagerApp(requireAuthentication: false),
+    );
     await tester.pumpAndSettle();
 
     await tester.tap(find.byIcon(Icons.person_outline_rounded).first);
@@ -277,7 +323,9 @@ void main() {
   testWidgets('calendar identifies a fully booked date', (
     WidgetTester tester,
   ) async {
-    await tester.pumpWidget(const HotelManagerApp());
+    await tester.pumpWidget(
+      const HotelManagerApp(requireAuthentication: false),
+    );
     await tester.pumpAndSettle();
 
     await tester.tap(find.byIcon(Icons.calendar_month_outlined).first);

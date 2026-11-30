@@ -1,0 +1,4 @@
+project_id = "tbqojsrzruupbhwvpsem"
+
+[functions.invite-manager]
+verify_jwt = true

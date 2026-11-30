@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'data/mock_data.dart';
 import 'screens/calendar_screen.dart';
 import 'screens/dashboard_screen.dart';
+import 'screens/login_screen.dart';
 import 'screens/profile_screen.dart';
 import 'screens/reservation_details_screen.dart';
 import 'screens/reservations_screen.dart';
@@ -26,7 +27,9 @@ Future<void> main() async {
 }
 
 class HotelManagerApp extends StatefulWidget {
-  const HotelManagerApp({super.key});
+  const HotelManagerApp({this.requireAuthentication = true, super.key});
+
+  final bool requireAuthentication;
 
   @override
   State<HotelManagerApp> createState() => _HotelManagerAppState();
@@ -74,10 +77,43 @@ class _HotelManagerAppState extends State<HotelManagerApp> {
                 body: Center(child: CircularProgressIndicator()),
               );
             }
-            return ManagerHome(themeController: _themeController);
+            if (!widget.requireAuthentication) {
+              return ManagerHome(themeController: _themeController);
+            }
+            return _AuthenticationGate(themeController: _themeController);
           },
         ),
       ),
+    );
+  }
+}
+
+class _AuthenticationGate extends StatelessWidget {
+  const _AuthenticationGate({required this.themeController});
+
+  final ThemeController themeController;
+
+  @override
+  Widget build(BuildContext context) {
+    final auth = Supabase.instance.client.auth;
+    return StreamBuilder<AuthState>(
+      stream: auth.onAuthStateChange,
+      initialData: AuthState(
+        AuthChangeEvent.initialSession,
+        auth.currentSession,
+      ),
+      builder: (context, snapshot) {
+        final session = snapshot.hasData
+            ? snapshot.data!.session
+            : auth.currentSession;
+        if (session == null) {
+          return const LoginScreen();
+        }
+        return ManagerHome(
+          themeController: themeController,
+          canInviteManagers: session.user.appMetadata['role'] == 'admin',
+        );
+      },
     );
   }
 }
@@ -115,9 +151,14 @@ class _ThemeLoadError extends StatelessWidget {
 }
 
 class ManagerHome extends StatefulWidget {
-  const ManagerHome({required this.themeController, super.key});
+  const ManagerHome({
+    required this.themeController,
+    this.canInviteManagers = false,
+    super.key,
+  });
 
   final ThemeController themeController;
+  final bool canInviteManagers;
 
   @override
   State<ManagerHome> createState() => _ManagerHomeState();
@@ -216,6 +257,7 @@ class _ManagerHomeState extends State<ManagerHome> {
         onNotifications: _showNotifications,
         themeMode: widget.themeController.themeMode,
         onThemeModeChanged: widget.themeController.setThemeMode,
+        canInviteManagers: widget.canInviteManagers,
       ),
     ];
 
