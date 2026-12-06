@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:hotel_manager/data/mock_data.dart';
 import 'package:hotel_manager/main.dart';
@@ -42,12 +43,56 @@ void main() {
       ),
     );
 
+    expect(find.text('Grant Super Admin Access'), findsOneWidget);
     await tester.tap(find.text('Invite manager'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Send invitation'));
     await tester.pumpAndSettle();
 
     expect(find.text('Enter a valid email address.'), findsOneWidget);
+  });
+
+  testWidgets('grant action is hidden for a non-super-admin profile', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ProfileScreen(
+          onNotifications: () {},
+          themeMode: ThemeMode.system,
+          onThemeModeChanged: (_) async {},
+        ),
+      ),
+    );
+
+    expect(find.text('Grant Super Admin Access'), findsNothing);
+  });
+
+  testWidgets('profile shows the signed-in user metadata name', (
+    WidgetTester tester,
+  ) async {
+    final user = User.fromJson({
+      'id': 'existing-user',
+      'aud': 'authenticated',
+      'email': 'rejoebellson.2006@gmail.com',
+      'app_metadata': <String, dynamic>{},
+      'user_metadata': {'full_name': 'Rejoe Bellson'},
+      'created_at': DateTime.utc(2025).toIso8601String(),
+    });
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ProfileScreen(
+          onNotifications: () {},
+          themeMode: ThemeMode.system,
+          onThemeModeChanged: (_) async {},
+          user: user,
+        ),
+      ),
+    );
+
+    expect(find.text('Rejoe Bellson'), findsOneWidget);
+    expect(find.text('rejoebellson.2006@gmail.com'), findsOneWidget);
   });
 
   testWidgets('dashboard shows hotel overview and live mock metrics', (

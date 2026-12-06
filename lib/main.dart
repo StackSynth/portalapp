@@ -111,7 +111,8 @@ class _AuthenticationGate extends StatelessWidget {
         }
         return ManagerHome(
           themeController: themeController,
-          canInviteManagers: session.user.appMetadata['role'] == 'admin',
+          currentUser: session.user,
+          canInviteManagers: session.user.appMetadata['role'] == 'super_admin',
         );
       },
     );
@@ -153,11 +154,13 @@ class _ThemeLoadError extends StatelessWidget {
 class ManagerHome extends StatefulWidget {
   const ManagerHome({
     required this.themeController,
+    this.currentUser,
     this.canInviteManagers = false,
     super.key,
   });
 
   final ThemeController themeController;
+  final User? currentUser;
   final bool canInviteManagers;
 
   @override
@@ -257,6 +260,7 @@ class _ManagerHomeState extends State<ManagerHome> {
         onNotifications: _showNotifications,
         themeMode: widget.themeController.themeMode,
         onThemeModeChanged: widget.themeController.setThemeMode,
+        user: widget.currentUser,
         canInviteManagers: widget.canInviteManagers,
       ),
     ];

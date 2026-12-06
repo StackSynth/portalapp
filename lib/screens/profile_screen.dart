@@ -9,6 +9,7 @@ class ProfileScreen extends StatefulWidget {
     required this.onNotifications,
     required this.themeMode,
     required this.onThemeModeChanged,
+    this.user,
     this.canInviteManagers = false,
     super.key,
   });
@@ -16,6 +17,7 @@ class ProfileScreen extends StatefulWidget {
   final VoidCallback onNotifications;
   final ThemeMode themeMode;
   final Future<void> Function(ThemeMode) onThemeModeChanged;
+  final User? user;
   final bool canInviteManagers;
 
   @override
@@ -23,9 +25,18 @@ class ProfileScreen extends StatefulWidget {
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
+  bool _isGrantingSuperAdmin = false;
+
   @override
   Widget build(BuildContext context) {
     final colors = HotelThemeColors.of(context);
+    final displayName = _displayNameFor(widget.user);
+    final initials = displayName
+        .split(RegExp(r'\s+'))
+        .where((part) => part.isNotEmpty)
+        .take(2)
+        .map((part) => part[0].toUpperCase())
+        .join();
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 18, 20, 28),
       children: [
@@ -52,6 +63,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
             color: colors.accent,
             onTap: _inviteManager,
           ),
+          _ProfileAction(
+            icon: _isGrantingSuperAdmin
+                ? Icons.hourglass_top_rounded
+                : Icons.admin_panel_settings_outlined,
+            title: 'Grant Super Admin Access',
+            subtitle: _isGrantingSuperAdmin
+                ? 'Updating and verifying the existing account'
+                : 'Grant access to the configured existing user',
+            color: colors.accent,
+            onTap: _isGrantingSuperAdmin ? null : _grantSuperAdminAccess,
+          ),
           const SizedBox(height: 12),
         ],
         HotelCard(
@@ -61,7 +83,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 radius: 28,
                 backgroundColor: colors.accent.withValues(alpha: .18),
                 child: Text(
-                  'AM',
+                  initials,
                   style: TextStyle(
                     color: colors.accent,
                     fontWeight: FontWeight.w800,
@@ -75,7 +97,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Alex Morgan',
+                      displayName,
                       style: TextStyle(
                         color: colors.heading,
                         fontSize: 16,
@@ -84,7 +106,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                     SizedBox(height: 4),
                     Text(
-                      'Hotel Manager  ·  The Grand Crest',
+                      widget.user?.email ?? 'Signed-in account',
                       style: TextStyle(
                         color: colors.secondaryText,
                         fontSize: 11,
@@ -188,6 +210,105 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
         ),
       ],
+    );
+  }
+
+  String _displayNameFor(User? user) {
+    if (user == null) return 'Manager';
+
+    final metadata = user.userMetadata ?? const <String, dynamic>{};
+    for (final key in ['full_name', 'name', 'display_name']) {
+      final value = metadata[key];
+      if (value is String && value.trim().isNotEmpty) {
+        return value.trim();
+      }
+    }
+
+    final email = user.email;
+    if (email == null || email.isEmpty) return 'Manager';
+    final localPart = email.split('@').first;
+    final words = localPart
+        .replaceAll(RegExp(r'[._+-]+'), ' ')
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((word) => word.isNotEmpty);
+    final name = words
+        .map(
+          (word) =>
+              '${word[0].toUpperCase()}${word.substring(1).toLowerCase()}',
+        )
+        .join(' ');
+    return name.isEmpty ? 'Manager' : name;
+  }
+
+  Future<void> _grantSuperAdminAccess() async {
+    if (_isGrantingSuperAdmin) return;
+
+    setState(() => _isGrantingSuperAdmin = true);
+    try {
+      final response = await Supabase.instance.client.functions.invoke(
+        'grant-super-admin',
+      );
+      if (!mounted) return;
+
+      final verified =
+          response.status == 200 && _isVerifiedGrantResponse(response.data);
+      await _showGrantResult(
+        verifiedSuccess: verified,
+        response: 'HTTP ${response.status}\n${response.data}',
+      );
+    } on FunctionException catch (error) {
+      if (!mounted) return;
+      final message = switch (error.status) {
+        401 => 'Your session is missing or expired. Sign in again.',
+        403 => 'Only an existing Super Admin can perform this action.',
+        _ => 'The grant request failed with HTTP ${error.status}.',
+      };
+      final body = error.details ?? error.reasonPhrase ?? error.toString();
+      await _showGrantResult(
+        verifiedSuccess: false,
+        response: '$message\nResponse: $body',
+      );
+    } on Exception catch (error) {
+      if (!mounted) return;
+      await _showGrantResult(
+        verifiedSuccess: false,
+        response: 'Could not call the grant function.\n$error',
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _isGrantingSuperAdmin = false);
+      }
+    }
+  }
+
+  bool _isVerifiedGrantResponse(Object? data) {
+    if (data is! Map) return false;
+    return data['message'] == 'Super Admin role granted successfully.' &&
+        data['userId'] == '4975aab8-476a-4ff5-ae04-8120676b4879' &&
+        data['role'] == 'super_admin';
+  }
+
+  Future<void> _showGrantResult({
+    required bool verifiedSuccess,
+    required String response,
+  }) {
+    return showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(
+          verifiedSuccess
+              ? 'Super Admin access granted'
+              : 'Could not grant Super Admin access',
+        ),
+        content: SingleChildScrollView(child: SelectableText(response)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Close'),
+          ),
+        ],
+      ),
     );
   }
 
@@ -301,7 +422,7 @@ class _ProfileAction extends StatelessWidget {
   final String title;
   final String subtitle;
   final Color color;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {

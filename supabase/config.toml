@@ -2,3 +2,6 @@ project_id = "tbqojsrzruupbhwvpsem"
 
 [functions.invite-manager]
 verify_jwt = true
+
+[functions.grant-super-admin]
+verify_jwt = true
