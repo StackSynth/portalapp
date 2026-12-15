@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'data/backend_config.dart';
 import 'data/mock_data.dart';
 import 'screens/calendar_screen.dart';
 import 'screens/dashboard_screen.dart';
@@ -16,14 +16,43 @@ import 'widgets/hotel_ui.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await dotenv.load(fileName: '.env');
 
-  await Supabase.initialize(
-    url: dotenv.get('VITE_SUPABASE_URL'),
-    publishableKey: dotenv.get('VITE_SUPABASE_ANON_KEY'),
+  try {
+    final config = await BackendConfig.fetch();
+    await Supabase.initialize(
+      url: config.supabaseUrl,
+      publishableKey: config.supabasePublishableKey,
+    );
+
+    runApp(const HotelManagerApp());
+  } on Exception catch (error) {
+    runApp(_BackendStartupErrorApp(error: error));
+  }
+}
+
+class _BackendStartupErrorApp extends StatelessWidget {
+  const _BackendStartupErrorApp({required this.error});
+
+  final Exception error;
+
+  @override
+  Widget build(BuildContext context) => MaterialApp(
+    home: Scaffold(
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text('Could not connect to the backend.'),
+              const SizedBox(height: 8),
+              SelectableText(error.toString(), textAlign: TextAlign.center),
+            ],
+          ),
+        ),
+      ),
+    ),
   );
-
-  runApp(const HotelManagerApp());
 }
 
 class HotelManagerApp extends StatefulWidget {
@@ -250,7 +279,7 @@ class _ManagerHomeState extends State<ManagerHome> {
         reservations: _reservations,
         onOpenReservation: _openReservation,
       ),
-      RoomsScreen(rooms: _rooms),
+      const RoomsScreen(),
       CalendarScreen(
         reservations: _reservations,
         rooms: _rooms,

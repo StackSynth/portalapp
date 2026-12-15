@@ -3,16 +3,44 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import 'package:hotel_manager/data/mock_data.dart';
+import 'package:hotel_manager/data/hotel_models.dart';
 import 'package:hotel_manager/main.dart';
 import 'package:hotel_manager/screens/login_screen.dart';
 import 'package:hotel_manager/screens/profile_screen.dart';
 import 'package:hotel_manager/screens/rooms_screen.dart';
 import 'package:hotel_manager/theme/hotel_theme.dart';
 import 'package:hotel_manager/theme/theme_controller.dart';
-import 'package:hotel_manager/widgets/hotel_ui.dart';
+
+HotelModel _hotel(String id, String name) => HotelModel(id: id, name: name);
+
+RoomModel _room({
+  String id = 'room-1',
+  String name = 'Double Cot',
+  int quantity = 3,
+  List<RoomImageModel> images = const [],
+}) => RoomModel(
+  id: id,
+  hotelId: 'hotel-1',
+  roomName: name,
+  category: 'Double',
+  quantity: quantity,
+  capacity: 2,
+  status: 'published',
+  priceWithAc: 6200,
+  priceWithoutAc: 5400,
+  pricePerNight: 6200,
+  roomImages: images,
+);
 
 void main() {
+  setUpAll(() async {
+    SharedPreferences.setMockInitialValues({});
+    await Supabase.initialize(
+      url: 'https://test.supabase.co',
+      publishableKey: 'test-publishable-key',
+    );
+  });
+
   setUp(() {
     SharedPreferences.setMockInitialValues({});
   });
@@ -138,19 +166,149 @@ void main() {
     expect(find.text('Reservation confirmed.'), findsOneWidget);
   });
 
-  testWidgets('bottom navigation opens room management', (
+  testWidgets('rooms screen loads grouped inventory for one assigned hotel', (
     WidgetTester tester,
   ) async {
+    var assignmentRequests = 0;
+    var roomRequests = 0;
+    final image = RoomImageModel(
+      id: 'image-1',
+      roomId: 'room-1',
+      storagePath: 'hotel/room.jpg',
+      altText: 'Room photo',
+    );
+
     await tester.pumpWidget(
-      const HotelManagerApp(requireAuthentication: false),
+      MaterialApp(
+        home: Scaffold(
+          body: RoomsScreen(
+            loadAssignedHotels: () async {
+              assignmentRequests++;
+              return [_hotel('hotel-1', 'Hotel One')];
+            },
+            loadRooms: (hotelId) async {
+              roomRequests++;
+              expect(hotelId, 'hotel-1');
+              return [
+                _room(images: [image]),
+              ];
+            },
+            roomImageUrlBuilder: (path) => 'https://images.example/$path',
+          ),
+        ),
+      ),
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byIcon(Icons.bed_outlined).first);
+    expect(assignmentRequests, 1);
+    expect(roomRequests, 1);
+    expect(find.text('Room inventory at Hotel One'), findsOneWidget);
+    expect(find.text('Double Cot'), findsOneWidget);
+    expect(find.text('3 rooms · 2 guests'), findsOneWidget);
+    expect(find.text('AC ₹6,200 / night'), findsOneWidget);
+    expect(find.text('Non-AC ₹5,400 / night'), findsOneWidget);
+    expect(find.byKey(const ValueKey('room-image-image-1')), findsOneWidget);
+
+    await tester.drag(find.byType(ListView).last, const Offset(0, 300));
+    await tester.pumpAndSettle();
+    expect(assignmentRequests, 2);
+    expect(roomRequests, 2);
+  });
+
+  testWidgets('rooms screen offers only assigned hotels for selection', (
+    WidgetTester tester,
+  ) async {
+    final requestedHotelIds = <String>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: RoomsScreen(
+            loadAssignedHotels: () async => [
+              _hotel('hotel-1', 'Hotel One'),
+              _hotel('hotel-2', 'Hotel Two'),
+            ],
+            loadRooms: (hotelId) async {
+              requestedHotelIds.add(hotelId);
+              return [_room()];
+            },
+          ),
+        ),
+      ),
+    );
     await tester.pumpAndSettle();
 
-    expect(find.text('Room management'), findsOneWidget);
-    expect(find.text('Room 101'), findsOneWidget);
+    expect(requestedHotelIds, isEmpty);
+    await tester.tap(find.byKey(const ValueKey('assigned-hotel-selector')));
+    await tester.pumpAndSettle();
+    expect(find.text('Hotel One'), findsOneWidget);
+    expect(find.text('Hotel Two'), findsOneWidget);
+    await tester.tap(find.text('Hotel Two'));
+    await tester.pumpAndSettle();
+
+    expect(requestedHotelIds, ['hotel-2']);
+    expect(find.text('Room inventory at Hotel Two'), findsOneWidget);
+  });
+
+  testWidgets('rooms screen shows no-assignment and empty-room states', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: RoomsScreen(loadAssignedHotels: () async => const []),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('No assigned hotels'), findsOneWidget);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: RoomsScreen(
+            key: const ValueKey('empty-room-test'),
+            loadAssignedHotels: () async => [_hotel('hotel-1', 'Hotel One')],
+            loadRooms: (_) async => const [],
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('No rooms found'), findsOneWidget);
+  });
+
+  testWidgets('rooms screen retries after a load error', (
+    WidgetTester tester,
+  ) async {
+    var roomRequests = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: RoomsScreen(
+            loadAssignedHotels: () async => [_hotel('hotel-1', 'Hotel One')],
+            loadRooms: (_) async {
+              roomRequests++;
+              if (roomRequests == 1) {
+                throw Exception('Temporary room request failure');
+              }
+              return [_room()];
+            },
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Could not load rooms'), findsOneWidget);
+    expect(
+      find.text('Exception: Temporary room request failure'),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Retry'));
+    await tester.pumpAndSettle();
+
+    expect(roomRequests, 2);
+    expect(find.text('Double Cot'), findsOneWidget);
   });
 
   testWidgets('manager can validate and submit the Add Rooms form', (
@@ -335,28 +493,22 @@ void main() {
       tester.view.devicePixelRatio = 1;
       await tester.pumpWidget(
         MaterialApp(
-          home: Scaffold(body: RoomsScreen(rooms: mockHotelRooms)),
+          home: Scaffold(
+            body: RoomsScreen(
+              loadAssignedHotels: () async => [_hotel('hotel-1', 'Hotel One')],
+              loadRooms: (_) async => [
+                _room(),
+                _room(id: 'room-2', name: 'Garden Twin', quantity: 2),
+                _room(id: 'room-3', name: 'Deluxe Suite', quantity: 1),
+              ],
+            ),
+          ),
         ),
       );
 
       expect(find.text('Room management'), findsOneWidget);
       await tester.scrollUntilVisible(
-        find.text('Kabir Nair').first,
-        150,
-        scrollable: find.byType(Scrollable).last,
-      );
-
-      final guest = find.text('Kabir Nair').first;
-      final guestRect = tester.getRect(guest);
-      final card = find
-          .ancestor(of: guest, matching: find.byType(HotelCard))
-          .first;
-      final cardRect = tester.getRect(card);
-      expect(cardRect.contains(guestRect.topLeft), isTrue);
-      expect(cardRect.contains(guestRect.bottomRight), isTrue);
-
-      await tester.scrollUntilVisible(
-        find.text('Room 305'),
+        find.text('Deluxe Suite'),
         200,
         scrollable: find.byType(Scrollable).last,
       );
